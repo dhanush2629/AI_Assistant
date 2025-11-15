@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 40px);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .language-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .language-selector label {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .language-selector select {
+            padding: 8px 15px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .language-selector select:hover {
+            border-color: #764ba2;
+        }
+
+        .help-btn {
+            padding: 8px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .help-btn:hover {
+            background: #218838;
+        }
+
+        .voice-btn {
+            padding: 8px 20px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .voice-btn:hover {
+            background: #c82333;
+        }
+
+        .voice-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .voice-btn.listening {
+            background: #ff6b6b;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.assistant {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #333;
+            border: 2px solid #e9ecef;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.assistant .message-content a {
+            color: #667eea;
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .message.assistant .message-content a:hover {
+            text-decoration: underline;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 2px solid #e9ecef;
+        }
+
+        .input-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-form input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-form input:focus {
+            border-color: #667eea;
+        }
+
+        .input-form button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .input-form button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .input-form button:active {
+            transform: translateY(0);
+        }
+
+        .input-form button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+
+        .welcome-message h2 {
+            color: #495057;
+            margin-bottom: 15px;
+        }
+
+        .quick-commands {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .quick-command {
+            padding: 8px 15px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .quick-command:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .error {
+            background: #f8d7da !important;
+            color: #721c24 !important;
+            border-color: #f5c6cb !important;
+        }
+
+        .success {
+            background: #d4edda !important;
+            color: #155724 !important;
+            border-color: #c3e6cb !important;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Assistant</h1>
+            
+        </div>
+
+        <div class="controls">
+            <div class="language-selector">
+                <label for="language">Language:</label>
+                <select id="language" onchange="changeLanguage()">
+                    <option value="en">English</option>
+                    <option value="ta">Tamil (தமிழ்)</option>
+                </select>
+            </div>
+            <button class="help-btn" onclick="showHelp()">Help</button>
+            <button class="voice-btn" id="voiceBtn" onclick="startVoiceInput()" title="Voice Input (Browser Speech Recognition)">
+                🎤 Voice Input
+            </button>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="welcome-message">
+                <h2>Welcome to AI Assistant! 🤖</h2>
+                <p>I'm your AI assistant! You can ask me questions or give me commands:</p>
+                <div style="margin: 20px 0; padding: 15px; background: #e7f3ff; border-radius: 10px; text-align: left; max-width: 600px; margin-left: auto; margin-right: auto;">
+                    <strong>💬 Ask me anything:</strong><br>
+                    "What is artificial intelligence?"<br>
+                    "How does Python work?"<br>
+                    "Explain machine learning"<br>
+                    <br>
+                    <strong>⚡ Or use commands:</strong>
+                </div>
+                <div class="quick-commands">
+                    <button class="quick-command" onclick="sendQuickCommand('What is AI?')">Ask: What is AI?</button>
+                    <button class="quick-command" onclick="sendQuickCommand('youtube search python tutorial')">YouTube Search</button>
+                    <button class="quick-command" onclick="sendQuickCommand('google search AI')">Google Search</button>
+                    <button class="quick-command" onclick="sendQuickCommand('add note My Note This is a note')">Add Note</button>
+                    <button class="quick-command" onclick="sendQuickCommand('add todo Complete task')">Add Todo</button>
+                    <button class="quick-command" onclick="sendQuickCommand('show notes')">Show Notes</button>
+                    <button class="quick-command" onclick="sendQuickCommand('show todos')">Show Todos</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <form class="input-form" onsubmit="sendCommand(event)">
+                <input 
+                    type="text" 
+                    id="commandInput" 
+                    placeholder="Ask me anything or type a command... (e.g., 'What is AI?', 'youtube search python', 'add note title content')"
+                    autocomplete="off"
+                >
+                <button type="submit" id="sendBtn">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentLanguage = 'en';
+
+        function addMessage(content, isUser = false, isError = false) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            if (isError) {
+                contentDiv.classList.add('error');
+            }
+            
+            // Convert URLs to clickable links
+            const urlRegex = /(https?:\/\/[^\s]+)/g;
+            content = content.replace(urlRegex, '<a href="$1" target="_blank">$1</a>');
+            
+            contentDiv.innerHTML = content;
+            messageDiv.appendChild(contentDiv);
+            chatContainer.appendChild(messageDiv);
+            
+            // Remove welcome message if it exists
+            const welcomeMsg = chatContainer.querySelector('.welcome-message');
+            if (welcomeMsg) {
+                welcomeMsg.remove();
+            }
+            
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function sendCommand(event) {
+            event.preventDefault();
+            const input = document.getElementById('commandInput');
+            const command = input.value.trim();
+            
+            if (!command) return;
+            
+            // Add user message
+            addMessage(command, true);
+            input.value = '';
+            
+            // Disable input
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<span class="loading"></span>';
+            
+            // Send command to server
+            fetch('/api/command', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    command: command,
+                    language: currentLanguage
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = 'Send';
+                
+                if (data.success) {
+                    addMessage(data.response, false);
+                    if (data.language) {
+                        currentLanguage = data.language;
+                        document.getElementById('language').value = data.language;
+                    }
+                } else {
+                    addMessage(data.response, false, true);
+                }
+            })
+            .catch(error => {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = 'Send';
+                addMessage('Error: ' + error.message, false, true);
+            });
+        }
+
+        function sendQuickCommand(command) {
+            document.getElementById('commandInput').value = command;
+            sendCommand(new Event('submit'));
+        }
+
+        function changeLanguage() {
+            const language = document.getElementById('language').value;
+            currentLanguage = language;
+            
+            fetch('/api/language', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ language: language })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addMessage(`Language changed to ${language === 'en' ? 'English' : 'Tamil'}`, false);
+                }
+            });
+        }
+
+        function showHelp() {
+            fetch(`/api/help?language=${currentLanguage}`)
+            .then(response => response.json())
+            .then(data => {
+                addMessage(data.help, false);
+            });
+        }
+
+        // Allow Enter key to send
+        document.getElementById('commandInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                sendCommand(e);
+            }
+        });
+
+        // Voice Input using Browser Web Speech API
+        let recognition = null;
+        
+        // Check if browser supports speech recognition
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US'; // Default to English, can be changed
+            
+            recognition.onstart = function() {
+                const btn = document.getElementById('voiceBtn');
+                btn.disabled = true;
+                btn.classList.add('listening');
+                btn.textContent = '🎤 Listening...';
+                addMessage('Listening... Speak your command.', false);
+            };
+            
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('commandInput').value = transcript;
+                addMessage('Heard: ' + transcript, true);
+                // Auto-send the command
+                const submitEvent = new Event('submit');
+                sendCommand(submitEvent);
+            };
+            
+            recognition.onerror = function(event) {
+                const btn = document.getElementById('voiceBtn');
+                btn.disabled = false;
+                btn.classList.remove('listening');
+                btn.textContent = '🎤 Voice Input';
+                
+                let errorMsg = 'Voice recognition error: ';
+                if (event.error === 'no-speech') {
+                    errorMsg += 'No speech detected. Please try again.';
+                } else if (event.error === 'audio-capture') {
+                    errorMsg += 'No microphone found. Please check your microphone.';
+                } else if (event.error === 'not-allowed') {
+                    errorMsg += 'Microphone permission denied. Please allow microphone access.';
+                } else {
+                    errorMsg += event.error;
+                }
+                addMessage(errorMsg, false, true);
+            };
+            
+            recognition.onend = function() {
+                const btn = document.getElementById('voiceBtn');
+                btn.disabled = false;
+                btn.classList.remove('listening');
+                btn.textContent = '🎤 Voice Input';
+            };
+        } else {
+            // Browser doesn't support speech recognition
+            const voiceBtn = document.getElementById('voiceBtn');
+            if (voiceBtn) {
+                voiceBtn.disabled = true;
+                voiceBtn.title = 'Voice input not supported in this browser. Use Chrome or Edge.';
+            }
+        }
+        
+        function startVoiceInput() {
+            if (!recognition) {
+                addMessage('Voice input is not supported in your browser. Please use Chrome or Edge browser.', false, true);
+                return;
+            }
+            
+            // Set language based on current selection
+            const lang = currentLanguage === 'ta' ? 'ta-IN' : 'en-US';
+            recognition.lang = lang;
+            
+            try {
+                recognition.start();
+            } catch (error) {
+                if (error.name === 'InvalidStateError') {
+                    // Recognition is already running, stop it first
+                    recognition.stop();
+                    setTimeout(() => recognition.start(), 100);
+                } else {
+                    addMessage('Error starting voice recognition: ' + error.message, false, true);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
+
